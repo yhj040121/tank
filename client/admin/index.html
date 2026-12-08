@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 管理 · TANK ARENA</title><link rel="stylesheet" href="/admin/style.css">
+</head>
+<body>
+<header><div class="bar"><a href="/" class="brand">TANK ARENA</a><span class="badge">AI 管理</span><button id="logout" hidden>退出管理</button></div></header>
+<main>
+<section id="loginCard" class="panel login" hidden>
+  <h1>管理员登录</h1>
+  <form id="login"><label>管理密码<input id="password" type="password" autocomplete="current-password" required></label>
+  <button class="primary">登录</button></form>
+</section>
+<div id="notice" role="status" aria-live="polite"></div>
+<section id="studio" hidden>
+  <aside class="panel"><div class="section-head"><h2>AI 名单</h2><button id="create">＋ 新建</button></div>
+  <nav id="list" aria-label="选择 AI"></nav></aside>
+  <article class="panel">
+    <p id="empty" hidden>名单为空，可新建一个 AI。</p>
+    <div id="editor" hidden>
+      <div class="section-head"><h1 id="title"></h1><span id="state" class="badge"></span></div>
+      <div class="codehead section-head"><label for="bundle">AI 定义 · JSON</label><span id="line">第 1 行</span></div>
+      <p class="hint">把生成的整份 JSON 粘贴在这里。source 可以写成逐行数组，也可以写成一个字符串。</p>
+      <textarea id="bundle" wrap="off" spellcheck="false" autocapitalize="off" aria-label="AI 定义 JSON"></textarea>
+      <div class="prompt-tools"><button id="copyPrompt" type="button">复制生成提示词</button>
+      <details id="promptBox"><summary>查看提示词</summary><textarea id="prompt" aria-label="生成提示词" readonly rows="9"></textarea></details></div>
+      <details><summary>脚本接口</summary><p><code>decide(state, profile)</code> 每次返回 <code>{ move, turn, fire }</code>。前两项为 −1 到 1 的数字，开火为布尔值。<code>profile</code> 是上面的参数。</p>
+      <p><code>state.me</code> 是自己的坦克，<code>enemies</code>、<code>bullets</code>、<code>walls</code> 为场上数据。可用 <code>state.nextWaypoint(x,y,tx,ty)</code> 寻路，或 <code>state.traceRay(x,y,angle,distance,bounces)</code> 预测弹道。顶层变量只属于本局的这辆坦克。</p></details>
+      <div class="actions"><button id="save">保存草稿</button><button id="test" class="sky">试跑</button><button id="publish" class="primary">发布到大厅</button></div>
+      <div id="report" role="status" hidden></div>
+      <div class="secondary"><button id="copy">复制为新 AI</button><button id="hide">下架</button><button id="delete" class="danger">删除</button></div>
+      <details id="historyBox"><summary>发布历史</summary><div id="history"></div></details>
+    </div>
+  </article>
+</section>
+</main><script src="/admin/editor.js"></script>
+</body></html>

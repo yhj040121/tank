@@ -1,0 +1,584 @@
+/* ================= 对战视图布局 ================= */
+body.playing {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+body.playing .topbar {
+  flex: none;
+  position: static;
+  width: 100%;
+  max-width: none;
+}
+
+.battle-view:not(.hidden) {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 24vw, 310px);
+  gap: 12px;
+  padding: 8px 14px 12px;
+  background: transparent;
+  animation: viewFadeIn 240ms var(--ease-out);
+}
+
+.arena-stage {
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.canvas-wrap {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-md);
+  background: #e3f0f2;
+  overflow: hidden;
+}
+#arenaCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#arenaCanvas:focus { outline: 0; }
+
+/* ================= 开局中央大号倒计时 ================= */
+@keyframes countdownPop {
+  0%   { opacity: 0; transform: scale(1.42); }
+  55%  { opacity: 1; transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes countdownFade {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 10;
+}
+.countdown-num {
+  font-family: "Arial Black", var(--font-sans);
+  font-size: clamp(56px, 14cqw, 96px);
+  font-weight: 900;
+  font-style: italic;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  user-select: none;
+  animation: countdownPop 260ms var(--ease-spring);
+}
+.countdown-num.is-go {
+  color: var(--sunny);
+  font-size: clamp(44px, 11cqw, 72px);
+}
+.countdown-num.is-leaving {
+  animation: countdownFade 240ms var(--ease-out) forwards;
+}
+
+/* ================= 击杀播报 ================= */
+@keyframes feedIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes feedOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(12px); }
+}
+
+.kill-feed {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+  max-width: 72%;
+}
+.kill-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: var(--bw-thin) solid var(--ink);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: feedIn 200ms var(--ease-out);
+}
+.kill-item.is-mine { background: var(--warning-bg); }
+.kill-item.is-leaving { animation: feedOut 200ms var(--ease-out) forwards; }
+.kill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  border: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+.kill-verb { color: var(--ink-soft); font-weight: 700; }
+
+/* ================= 首次新手提示条 ================= */
+.battle-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: var(--bw-thin) solid var(--ink);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: viewFadeIn 220ms var(--ease-out);
+}
+
+/* ================= 触屏虚拟摇杆与开火键 ================= */
+.touch-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 12;
+  user-select: none;
+}
+.joystick-zone {
+  pointer-events: auto;
+  touch-action: none;
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.58);
+  border: var(--bw) solid rgba(31, 41, 55, 0.72);
+  display: grid;
+  place-items: center;
+}
+.joystick-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(45, 168, 255, 0.85);
+  border: var(--bw) solid var(--ink);
+  pointer-events: none;
+  transition: transform 60ms linear;
+}
+.joystick-zone.active .joystick-knob {
+  background: var(--sky);
+  transition: none;
+}
+
+.touch-fire-btn {
+  pointer-events: auto;
+  touch-action: none;
+  appearance: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255, 94, 87, 0.88);
+  color: #fff;
+  border: var(--bw) solid var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-spring), background var(--t-fast) var(--ease-out);
+}
+.touch-fire-btn:active,
+.touch-fire-btn.active {
+  background: var(--coral-dark);
+  transform: scale(0.92);
+}
+
+@media (pointer: fine) { .touch-overlay { display: none !important; } }
+
+/* ================= 右侧战况面板 ================= */
+.battle-aside {
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+  align-self: center;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud-card,
+.control-bar {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(31, 41, 55, 0.14);
+  color: var(--ink);
+}
+
+.hud-card { padding: 13px 14px; }
+
+.hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: var(--bw-thin) solid #d5e0e6;
+}
+.hud-title { font-size: 12.5px; font-weight: 900; letter-spacing: 0.04em; }
+.hud-timer {
+  font-size: 14px;
+  font-weight: 900;
+  color: #8a4400;
+  background: var(--warning-bg);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+/* 弹药状态栏 */
+.hud-ammo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: var(--bw-thin) solid #e2e8f0;
+}
+.hud-ammo-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+.hud-ammo-dots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+}
+.ammo-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.6px solid var(--ink);
+  background: var(--sky);
+  overflow: hidden;
+  transition: background 120ms ease, transform 140ms var(--ease-spring);
+}
+.ammo-dot.spent {
+  background: transparent;
+  border-color: #94a3b8;
+  transform: scale(0.84);
+}
+@keyframes ammoCooldown {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+.ammo-dot.reloading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sunny);
+  transform-origin: bottom;
+  animation: ammoCooldown var(--cd, 240ms) linear forwards;
+}
+.hud-ammo.is-empty .hud-ammo-count { color: var(--danger); }
+.hud-ammo-count {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.hud-tanks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: opacity var(--t-mid) var(--ease-out);
+}
+.hud-row.is-dead { opacity: 0.55; }
+.hud-name {
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud-name::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: var(--tank-color);
+  vertical-align: middle;
+}
+.hud-stat {
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.player-status {
+  align-self: flex-start;
+  color: #253449;
+  background: rgba(255, 255, 255, 0.92);
+  border: var(--bw-thin) solid var(--ink);
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 12px;
+  line-height: 1.3;
+  padding: 4px 11px;
+  transition: color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
+}
+.player-status[data-out="true"] {
+  color: #974520;
+  background: var(--warning-bg);
+}
+
+.control-bar { padding: 10px 12px; }
+.keyboard-help {
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.key-cap {
+  display: inline-block;
+  background: #edf4f8;
+  color: var(--ink);
+  border: var(--bw-thin) solid #90a2b3;
+  border-radius: 5px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+@media (pointer: coarse) { .control-bar { display: none !important; } }
+
+/* ================= 回合结算浮层 ================= */
+@keyframes rowFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.round-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: auto;
+  animation: viewFadeIn 180ms var(--ease-out);
+}
+
+.result-card {
+  width: 100%;
+  max-width: 390px;
+  max-height: 100%;
+  overflow: auto;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: #fff;
+  color: var(--ink);
+  padding: 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: modalPop 240ms var(--ease-spring);
+}
+
+.result-winner { font-size: 20px; font-weight: 900; }
+.result-duration { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+.result-my-summary {
+  padding: 7px 12px;
+  border-radius: var(--r-sm);
+  background: #f0f9ff;
+  border: var(--bw-thin) solid var(--sky);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.result-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  font-size: 12px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: var(--r-sm);
+  background: #f1f6fa;
+  border: var(--bw-thin) solid #cbd5e1;
+  opacity: 0;
+  animation: rowFadeIn 200ms var(--ease-out) forwards;
+}
+.result-row.is-me {
+  background: #e0f2fe;
+  border-color: var(--sky);
+}
+.result-row-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.rank-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: var(--bw-thin) solid var(--ink);
+  background: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.rank-badge.r1 { background: var(--sunny); }
+.rank-badge.r2 { background: #e2e8f0; }
+.rank-badge.r3 { background: #fed7aa; }
+.mvp-badge {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--sunny);
+  border: var(--bw-thin) solid var(--ink);
+  flex-shrink: 0;
+}
+
+.result-auto-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: #f8fafc;
+  border: var(--bw-thin) dashed #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.auto-next-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.auto-next-label input { accent-color: var(--sky); cursor: pointer; }
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 4px;
+}
+.result-btn {
+  flex: 1;
+  height: 38px;
+  border-radius: var(--r-sm);
+  background: #dceffd;
+  color: var(--ink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: 0 2.5px 0 var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition:
+    transform var(--t-fast) var(--ease-spring),
+    box-shadow var(--t-fast) var(--ease-out),
+    background var(--t-fast) var(--ease-out);
+}
+.result-btn:hover {
+  background: #bae6fd;
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.result-btn:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: 0 0.5px 0 var(--ink);
+}
+.result-btn.primary { background: var(--coral); color: #fff; }
+.result-btn.primary:hover { background: var(--coral-dark); }
+
+.result-guest-wait { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+/* ================= 竖屏与移动端对战适配 ================= */
+@media (orientation: portrait) {
+  .battle-view:not(.hidden) {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 6px 10px 10px;
+  }
+  .battle-aside {
+    justify-self: center;
+    max-width: 680px;
+    max-height: 34dvh;
+  }
+  .hud-tanks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+  }
+}
+
+@media (orientation: landscape) and (pointer: coarse) {
+  .battle-view:not(.hidden) {
+    grid-template-columns: minmax(0, 1fr) clamp(210px, 28vw, 270px);
+  }
+  .battle-aside { align-self: stretch; }
+}
